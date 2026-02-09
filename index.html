@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>BeautyPro Manager</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    
+    <style>
+        /* --- DESIGN SYSTEM & RESET --- */
+        :root {
+            --slate-900: #0f172a;
+            --slate-800: #1e293b;
+            --slate-700: #334155;
+            --slate-400: #94a3b8;
+            --slate-200: #e2e8f0;
+            --white: #ffffff;
+            
+            --fuchsia-500: #d946ef;
+            --fuchsia-600: #c026d3;
+            --violet-500: #8b5cf6;
+            --emerald-500: #10b981;
+            --red-500: #ef4444;
+            --amber-500: #f59e0b;
+
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            background-color: var(--slate-900);
+            color: var(--slate-200);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding-bottom: 80px; /* Space for bottom nav */
+        }
+
+        /* --- LAYOUT --- */
+        .app-container { display: flex; min-height: 100vh; }
+        
+        /* Sidebar (Desktop) */
+        .sidebar {
+            display: none;
+            width: 260px;
+            background-color: var(--slate-900);
+            border-right: 1px solid var(--slate-800);
+            flex-direction: column;
+            padding: 24px;
+            position: fixed;
+            top: 0; bottom: 0; left: 0;
+            z-index: 50;
+        }
+
+        /* Bottom Nav (Mobile) */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background-color: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--slate-800);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 24px 0; /* Safe area padding */
+            z-index: 50;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (min-width: 768px) {
+            .sidebar { display: flex; }
+            .bottom-nav { display: none; }
+            .main-content { margin-left: 260px; padding: 40px; }
+            body { padding-bottom: 0; }
+        }
+
+        /* --- COMPONENTS --- */
+        .logo { font-size: 1.25rem; font-weight: 700; color: var(--fuchsia-500); display: flex; items-center: center; gap: 8px; margin-bottom: 40px; }
+        .logo-box { width: 32px; height: 32px; background: linear-gradient(45deg, var(--fuchsia-600), var(--violet-500)); border-radius: 8px; color: white; display: flex; align-items: center; justify-content: center; }
+
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            color: var(--slate-400); text-decoration: none; font-size: 0.7rem; font-weight: 500;
+            transition: color 0.2s; background: none; border: none; cursor: pointer;
+        }
+        .sidebar .nav-item { flex-direction: row; font-size: 1rem; padding: 12px 16px; border-radius: var(--radius); gap: 12px; }
+        .nav-item.active { color: var(--fuchsia-500); }
+        .sidebar .nav-item.active { background-color: rgba(217, 70, 239, 0.1); }
+        .nav-icon svg { width: 24px; height: 24px; }
+
+        .card {
+            background-color: var(--slate-800);
+            border: 1px solid var(--slate-700);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.1s, opacity 0.2s;
+            font-size: 0.9rem;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-full { width: 100%; }
+        
+        .btn-primary { background: linear-gradient(90deg, var(--fuchsia-600), var(--fuchsia-500)); color: white; box-shadow: 0 4px 12px rgba(217, 70, 239, 0.25); }
+        .btn-secondary { background-color: var(--slate-700); color: var(--slate-200); border: 1px solid var(--slate-700); }
+        .btn-danger { background-color: rgba(239, 68, 68, 0.1); color: var(--red-500); border: 1px solid rgba(239, 68, 68, 0.2); }
+        .btn-success { background-color: rgba(16, 185, 129, 0.1); color: var(--emerald-500); border: 1px solid rgba(16, 185, 129, 0.2); }
+        .btn-ghost { background: transparent; color: var(--slate-400); }
+        .btn-float {
+            position: fixed; bottom: 90px; right: 20px;
+            width: 56px; height: 56px; border-radius: 50%;
+            background: var(--fuchsia-500); color: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 40;
+            display: flex; align-items: center; justify-content: center;
+        }
+        @media (min-width: 768px) { .btn-float { display: none; } }
+
+        .input-group { margin-bottom: 16px; }
+        .label { display: block; font-size: 0.75rem; color: var(--slate-400); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; font-weight: 600; }
+        .input {
+            width: 100%; padding: 12px; background-color: var(--slate-900);
+            border: 1px solid var(--slate-700); border-radius: 8px; color: white; outline: none;
+        }
+        .input:focus { border-color: var(--fuchsia-500); ring: 1px solid var(--fuchsia-500); }
+
+        /* Helpers */
+        .text-2xl { font-size: 1.5rem; font-weight: 700; color: white; }
+        .text-xl { font-size: 1.25rem; font-weight: 700; color: white; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xs { font-size: 0.75rem; }
+        .text-muted { color: var(--slate-400); }
+        .text-emerald { color: var(--emerald-500); }
+        .text-red { color: var(--red-500); }
+        .flex { display: flex; }
+        .justify-between { justify-content: space-between; }
+        .items-center { align-items: center; }
+        .gap-2 { gap: 8px; }
+        .gap-4 { gap: 16px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .mt-4 { margin-top: 16px; }
+        .mb-4 { margin-bottom: 16px; }
+        .text-center { text-align: center; }
+
+        /* Specific Views */
+        .strip-calendar {
+            display: flex; overflow-x: auto; gap: 8px; padding-bottom: 8px; margin-bottom: 16px;
+            -ms-overflow-style: none; scrollbar-width: none;
+        }
+        .strip-calendar::-webkit-scrollbar { display: none; }
+        .calendar-day {
+            min-width: 50px; padding: 10px 4px; border-radius: 8px;
+            background: var(--slate-800); color: var(--slate-400);
+            display: flex; flex-direction: column; align-items: center;
+            border: 1px solid transparent; cursor: pointer;
+        }
+        .calendar-day.selected {
+            background: var(--fuchsia-600); color: white;
+            box-shadow: 0 4px 12px rgba(217, 70, 239, 0.3);
+        }
+
+        .badge { font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; border: 1px solid; }
+        .badge-pending { background: rgba(245, 158, 11, 0.1); color: var(--amber-500); border-color: rgba(245, 158, 11, 0.2); }
+        .badge-completed { background: rgba(16, 185, 129, 0.1); color: var(--emerald-500); border-color: rgba(16, 185, 129, 0.2); }
+        .badge-canceled { background: rgba(239, 68, 68, 0.1); color: var(--red-500); border-color: rgba(239, 68, 68, 0.2); }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center; z-index: 100;
+            opacity: 0; pointer-events: none; transition: opacity 0.2s;
+        }
+        .modal-overlay.open { opacity: 1; pointer-events: auto; }
+        .modal-content {
+            background: var(--slate-800); width: 90%; max-width: 400px;
+            padding: 24px; border-radius: var(--radius); border: 1px solid var(--slate-700);
+            transform: scale(0.95); transition: transform 0.2s;
+        }
+        .modal-overlay.open .modal-content { transform: scale(1); }
+
+        /* Utilities */
+        .hidden { display: none !important; }
+        .animate-fade { animation: fadeIn 0.3s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+        <div class="logo">
+            <div class="logo-box">B</div> BeautyPro
+        </div>
+        <nav id="desktop-nav">
+            <!-- Injected by JS -->
+        </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content" id="main-view">
+        <!-- Content injected by JS -->
+    </main>
+
+    <!-- Mobile Bottom Nav -->
+    <nav class="bottom-nav" id="mobile-nav">
+        <!-- Injected by JS -->
+    </nav>
+</div>
+
+<!-- Floating Action Button (Mobile) -->
+<button class="btn-float" id="fab-action" onclick="handleFabClick()">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+</button>
+
+<!-- Modals -->
+<div id="modal-appointment" class="modal-overlay">
+    <div class="modal-content">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl">Novo Agendamento</h3>
+            <button class="btn-ghost" onclick="closeModals()">✕</button>
+        </div>
+        <form id="form-appointment">
+            <div class="input-group">
+                <label class="label">Cliente</label>
+                <input type="text" class="input" id="appt-name" required placeholder="Ex: Ana Silva">
+            </div>
+            <div class="grid-2">
+                <div class="input-group">
+                    <label class="label">Horário</label>
+                    <input type="time" class="input" id="appt-time" required>
+                </div>
+                <div class="input-group">
+                    <label class="label">Valor (R$)</label>
+                    <input type="number" step="0.01" class="input" id="appt-price" required placeholder="0.00">
+                </div>
+            </div>
+            <div class="input-group">
+                <label class="label">Serviço</label>
+                <input type="text" class="input" id="appt-service" placeholder="Ex: Corte e Escova">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Salvar</button>
+        </form>
+    </div>
+</div>
+
+<div id="modal-transaction" class="modal-overlay">
+    <div class="modal-content">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl">Nova Transação</h3>
+            <button class="btn-ghost" onclick="closeModals()">✕</button>
+        </div>
+        <form id="form-transaction">
+            <div class="grid-2 mb-4">
+                <button type="button" class="btn btn-secondary" id="btn-type-income" onclick="setTransType('income')">Entrada</button>
+                <button type="button" class="btn btn-secondary" id="btn-type-expense" onclick="setTransType('expense')">Saída</button>
+            </div>
+            <input type="hidden" id="trans-type" value="expense">
+            
+            <div class="input-group">
+                <label class="label">Descrição</label>
+                <input type="text" class="input" id="trans-desc" required placeholder="Ex: Conta de Luz">
+            </div>
+            <div class="input-group">
+                <label class="label">Valor (R$)</label>
+                <input type="number" step="0.01" class="input" id="trans-amount" required placeholder="0.00">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Salvar</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    // --- 1. ICONS (SVG Strings) ---
+    const Icons = {
+        dashboard: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>',
+        agenda: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+        pricing: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path></svg>',
+        finance: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>',
+        plus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>',
+        clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+        check: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+        x: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+        trash: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>',
+        trendUp: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>',
+        trendDown: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>'
+    };
+
+    // --- 2. STATE & STORAGE ---
+    const Store = {
+        appointments: JSON.parse(localStorage.getItem('beautypro_appointments')) || [],
+        transactions: JSON.parse(localStorage.getItem('beautypro_transactions')) || [],
+        view: 'dashboard', // dashboard, agenda, pricing, finance
+        selectedDate: new Date(),
+        financeFilter: 'all', // all, income, expense
+
+        save() {
+            localStorage.setItem('beautypro_appointments', JSON.stringify(this.appointments));
+            localStorage.setItem('beautypro_transactions', JSON.stringify(this.transactions));
+            renderApp();
+        },
+
+        addAppointment(appt) {
+            this.appointments.push({
+                id: Math.random().toString(36).substr(2, 9),
+                status: 'pending',
+                ...appt
+            });
+            this.save();
+        },
+
+        updateStatus(id, status) {
+            const appt = this.appointments.find(a => a.id === id);
+            if (!appt) return;
+
+            // Generate Transaction if completing
+            if (status === 'completed' && appt.status !== 'completed') {
+                this.transactions.unshift({
+                    id: Math.random().toString(36).substr(2, 9),
+                    description: `Serviço: ${appt.clientName}`,
+                    amount: appt.price,
+                    type: 'income',
+                    category: 'Serviços',
+                    date: new Date().toISOString(),
+                    appointmentId: appt.id
+                });
+            }
+            appt.status = status;
+            this.save();
+        },
+
+        addTransaction(trans) {
+            this.transactions.unshift({
+                id: Math.random().toString(36).substr(2, 9),
+                date: new Date().toISOString(),
+                category: 'Manual',
+                ...trans
+            });
+            this.save();
+        },
+
+        deleteTransaction(id) {
+            this.transactions = this.transactions.filter(t => t.id !== id);
+            this.save();
+        }
+    };
+
+    // --- 3. UTILS ---
+    const formatCurrency = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+    const formatDate = (iso) => new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit' }).format(new Date(iso));
+    const isToday = (dateStr) => dateStr === new Date().toISOString().split('T')[0];
+
+    // --- 4. RENDERERS ---
+    const appContainer = document.getElementById('main-view');
+
+    function renderApp() {
+        updateNav();
+        
+        switch(Store.view) {
+            case 'dashboard': renderDashboard(); break;
+            case 'agenda': renderAgenda(); break;
+            case 'pricing': renderPricing(); break;
+            case 'finance': renderFinance(); break;
+        }
+    }
+
+    function renderDashboard() {
+        // Calculations
+        const now = new Date();
+        const curMonth = now.getMonth();
+        const curYear = now.getFullYear();
+        const todayStr = now.toISOString().split('T')[0];
+
+        const incomeCurrent = Store.transactions.reduce((acc, t) => {
+            const d = new Date(t.date);
+            return (t.type === 'income' && d.getMonth() === curMonth && d.getFullYear() === curYear) ? acc + t.amount : acc;
+        }, 0);
+
+        // Previous month logic roughly
+        const prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const incomePrev = Store.transactions.reduce((acc, t) => {
+            const d = new Date(t.date);
+            return (t.type === 'income' && d.getMonth() === prevDate.getMonth() && d.getFullYear() === prevDate.getFullYear()) ? acc + t.amount : acc;
+        }, 0);
+
+        const growth = incomePrev === 0 ? 100 : ((incomeCurrent - incomePrev) / incomePrev) * 100;
+        const todayCount = Store.appointments.filter(a => a.date === todayStr).length;
+        const pendingCount = Store.appointments.filter(a => a.date === todayStr && a.status === 'pending').length;
+
+        appContainer.innerHTML = `
+            <header class="mb-4 animate-fade">
+                <h1 class="text-2xl">Olá, Profissional 👋</h1>
+                <p class="text-muted">Resumo do seu negócio hoje.</p>
+            </header>
+            
+            <div class="grid-2 animate-fade">
+                <div class="card" style="border-left: 4px solid var(--fuchsia-500);">
+                    <div class="text-xs text-muted uppercase">Faturamento Mês</div>
+                    <div class="text-2xl mt-4 mb-2">${formatCurrency(incomeCurrent)}</div>
+                    <div class="text-xs ${growth >= 0 ? 'text-emerald' : 'text-red'} flex items-center">
+                        ${growth >= 0 ? Icons.trendUp : Icons.trendDown} 
+                        <span style="margin-left:4px">${Math.abs(growth).toFixed(0)}% vs anterior</span>
+                    </div>
+                </div>
+                <div class="card" style="border-left: 4px solid var(--violet-500);">
+                    <div class="text-xs text-muted uppercase">Hoje</div>
+                    <div class="text-2xl mt-4 mb-2">${todayCount} Clientes</div>
+                    <div class="text-xs text-muted">${pendingCount} pendentes</div>
+                </div>
+            </div>
+
+            <h2 class="text-xl mt-4 mb-4">Ações Rápidas</h2>
+            <div class="grid-2 animate-fade">
+                <button onclick="changeView('agenda'); openModal('appointment')" class="card btn-secondary flex flex-col items-center justify-center gap-2" style="padding: 30px;">
+                    <div class="logo-box" style="background:rgba(217, 70, 239, 0.1); color:var(--fuchsia-500);">${Icons.plus}</div>
+                    <span>Novo Agendamento</span>
+                </button>
+                <button onclick="changeView('pricing')" class="card btn-secondary flex flex-col items-center justify-center gap-2" style="padding: 30px;">
+                    <div class="logo-box" style="background:rgba(139, 92, 246, 0.1); color:var(--violet-500);">${Icons.pricing}</div>
+                    <span>Calcular Preço</span>
+                </button>
+            </div>
+        `;
+    }
+
+    function renderAgenda() {
+        // Strip Calendar Logic
+        const selectedStr = Store.selectedDate.toISOString().split('T')[0];
+        let calendarHTML = '<div class="strip-calendar animate-fade">';
+        
+        for (let i = -2; i <= 4; i++) {
+            const d = new Date(Store.selectedDate);
+            d.setDate(Store.selectedDate.getDate() + i);
+            const dStr = d.toISOString().split('T')[0];
+            const isSel = dStr === selectedStr;
+            const weekDay = d.toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0,3);
+            
+            calendarHTML += `
+                <div class="calendar-day ${isSel ? 'selected' : ''}" onclick="selectDate('${dStr}')">
+                    <span class="text-xs" style="font-weight:700; text-transform:uppercase;">${weekDay}</span>
+                    <span class="text-xl" style="${isSel ? 'color:white' : 'color:var(--slate-200)'}">${d.getDate()}</span>
+                </div>
+            `;
+        }
+        calendarHTML += '</div>';
+
+        // List Logic
+        const dayAppts = Store.appointments
+            .filter(a => a.date === selectedStr)
+            .sort((a,b) => a.time.localeCompare(b.time));
+
+        let listHTML = '<div class="animate-fade" style="padding-bottom:60px">';
+        if (dayAppts.length === 0) {
+            listHTML += `<div class="text-center text-muted" style="margin-top:40px"><p>Nenhum agendamento.</p></div>`;
+        } else {
+            dayAppts.forEach(appt => {
+                const badgeClass = `badge-${appt.status}`;
+                const badgeText = appt.status === 'pending' ? 'Pendente' : appt.status === 'completed' ? 'Concluído' : 'Cancelado';
+                
+                listHTML += `
+                    <div class="card" style="padding:16px; border-left: 4px solid var(--fuchsia-500);">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <div class="flex items-center gap-2 text-fuchsia-500" style="font-weight:700; margin-bottom:4px;">
+                                    ${Icons.clock} ${appt.time}
+                                </div>
+                                <h3 style="color:white; font-weight:600;">${appt.clientName}</h3>
+                                <p class="text-sm text-muted">${appt.service} • ${formatCurrency(appt.price)}</p>
+                            </div>
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                        </div>
+                        ${appt.status === 'pending' ? `
+                            <div class="flex gap-2 mt-4 pt-4" style="border-top:1px solid var(--slate-700)">
+                                <button onclick="Store.updateStatus('${appt.id}', 'completed')" class="btn btn-success btn-full text-xs">${Icons.check} Concluir</button>
+                                <button onclick="Store.updateStatus('${appt.id}', 'canceled')" class="btn btn-danger btn-full text-xs">${Icons.x} Cancelar</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+        }
+        listHTML += '</div>';
+
+        appContainer.innerHTML = `
+            <div class="flex justify-between items-center mb-4 animate-fade">
+                <h2 class="text-xl">Agenda</h2>
+                <button onclick="openModal('appointment')" class="btn btn-primary text-sm">${Icons.plus} Novo</button>
+            </div>
+            ${calendarHTML}
+            ${listHTML}
+        `;
+    }
+
+    function renderPricing() {
+        appContainer.innerHTML = `
+            <div class="animate-fade">
+                <h2 class="text-xl mb-6">Calculadora</h2>
+                <div class="grid-2 mb-4">
+                    <div class="card" style="margin:0">
+                        <label class="label">Custos Fixos</label>
+                        <input type="number" id="calc-fixed" class="input mb-4" value="1000">
+                        
+                        <label class="label">Meta Salarial</label>
+                        <input type="number" id="calc-salary" class="input mb-4" value="3000">
+                        
+                        <label class="label">Média Clientes</label>
+                        <input type="number" id="calc-clients" class="input" value="40">
+                    </div>
+                    <div class="card" style="margin:0">
+                        <label class="label">Material (R$)</label>
+                        <input type="number" id="calc-material" class="input mb-4" value="20">
+                        
+                        <label class="label">Tempo (min)</label>
+                        <input type="number" id="calc-time" class="input" value="60">
+                    </div>
+                </div>
+                <button onclick="calculatePrice()" class="btn btn-primary btn-full mb-6">Calcular Sugestão</button>
+                
+                <div id="calc-result" class="card text-center hidden" style="border-color:var(--violet-500); background: rgba(139, 92, 246, 0.1);">
+                    <span class="text-xs uppercase text-muted">Preço Sugerido</span>
+                    <div class="text-2xl mt-2 mb-2" id="price-display">R$ 0,00</div>
+                    <p class="text-xs text-muted">Cobre custos + materiais + meta salarial proporcional.</p>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderFinance() {
+        const income = Store.transactions.filter(t=>t.type==='income').reduce((a,b)=>a+b.amount,0);
+        const expense = Store.transactions.filter(t=>t.type==='expense').reduce((a,b)=>a+b.amount,0);
+        const balance = income - expense;
+
+        const filtered = Store.financeFilter === 'all' 
+            ? Store.transactions 
+            : Store.transactions.filter(t => t.type === Store.financeFilter);
+
+        let listHTML = '<div class="animate-fade" style="padding-bottom:60px">';
+        if (filtered.length === 0) listHTML += '<p class="text-center text-muted mt-4">Nada encontrado.</p>';
+        else {
+            filtered.forEach(t => {
+                const isInc = t.type === 'income';
+                listHTML += `
+                    <div class="card flex justify-between items-center" style="padding:12px; margin-bottom:8px;">
+                        <div class="flex items-center gap-2">
+                            <div style="padding:8px; border-radius:50%; background: ${isInc ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)'}; color: ${isInc ? 'var(--emerald-500)' : 'var(--red-500)'}">
+                                ${isInc ? Icons.trendUp : Icons.trendDown}
+                            </div>
+                            <div>
+                                <div class="text-sm font-bold text-white">${t.description}</div>
+                                <div class="text-xs text-muted">${formatDate(t.date)} • ${t.category}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-bold ${isInc ? 'text-emerald' : 'text-red'}">
+                                ${isInc ? '+' : '-'} ${formatCurrency(t.amount)}
+                            </span>
+                            <button onclick="Store.deleteTransaction('${t.id}')" class="btn-ghost text-xs">${Icons.trash}</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        listHTML += '</div>';
+
+        appContainer.innerHTML = `
+            <div class="grid-2 mb-4 animate-fade" style="grid-template-columns: 1fr 1fr 1fr; gap:8px;">
+                <div class="card" style="padding:12px; margin:0">
+                    <div class="text-xs text-emerald">ENTRADAS</div>
+                    <div class="text-sm font-bold text-white">${formatCurrency(income)}</div>
+                </div>
+                <div class="card" style="padding:12px; margin:0">
+                    <div class="text-xs text-red">SAÍDAS</div>
+                    <div class="text-sm font-bold text-white">${formatCurrency(expense)}</div>
+                </div>
+                <div class="card" style="padding:12px; margin:0; border-color:${balance>=0?'var(--emerald-500)':'var(--red-500)'}">
+                    <div class="text-xs text-muted">SALDO</div>
+                    <div class="text-sm font-bold text-white">${formatCurrency(balance)}</div>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center mb-4">
+                <div class="flex gap-2 bg-slate-800 p-1 rounded-lg">
+                    <button onclick="setFilter('all')" class="btn text-xs ${Store.financeFilter==='all'?'btn-secondary':''}" style="padding:4px 8px;">Tudo</button>
+                    <button onclick="setFilter('income')" class="btn text-xs ${Store.financeFilter==='income'?'btn-secondary':''}" style="padding:4px 8px;">Entradas</button>
+                    <button onclick="setFilter('expense')" class="btn text-xs ${Store.financeFilter==='expense'?'btn-secondary':''}" style="padding:4px 8px;">Saídas</button>
+                </div>
+                <button onclick="openModal('transaction')" class="btn btn-secondary text-xs" style="padding:8px">${Icons.plus}</button>
+            </div>
+            ${listHTML}
+        `;
+    }
+
+    // --- 5. LOGIC & EVENTS ---
+    
+    function changeView(view) {
+        Store.view = view;
+        renderApp();
+    }
+
+    function selectDate(dateStr) {
+        Store.selectedDate = new Date(dateStr);
+        renderApp();
+    }
+
+    function setFilter(f) {
+        Store.financeFilter = f;
+        renderApp();
+    }
+
+    function calculatePrice() {
+        const fixed = Number(document.getElementById('calc-fixed').value);
+        const salary = Number(document.getElementById('calc-salary').value);
+        const clients = Number(document.getElementById('calc-clients').value);
+        const material = Number(document.getElementById('calc-material').value);
+        
+        if (clients > 0) {
+            const result = material + (fixed / clients) + (salary / clients);
+            document.getElementById('price-display').innerText = formatCurrency(result);
+            document.getElementById('calc-result').classList.remove('hidden');
+        }
+    }
+
+    // Modals
+    function openModal(type) {
+        document.getElementById(`modal-${type}`).classList.add('open');
+    }
+    function closeModals() {
+        document.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('open'));
+    }
+
+    function handleFabClick() {
+        if (Store.view === 'agenda') openModal('appointment');
+        else if (Store.view === 'finance') openModal('transaction');
+        else {
+            changeView('agenda');
+            openModal('appointment');
+        }
+    }
+
+    function setTransType(type) {
+        document.getElementById('trans-type').value = type;
+        const btnInc = document.getElementById('btn-type-income');
+        const btnExp = document.getElementById('btn-type-expense');
+        
+        if (type === 'income') {
+            btnInc.classList.add('btn-success'); btnInc.classList.remove('btn-secondary');
+            btnExp.classList.add('btn-secondary'); btnExp.classList.remove('btn-danger');
+        } else {
+            btnExp.classList.add('btn-danger'); btnExp.classList.remove('btn-secondary');
+            btnInc.classList.add('btn-secondary'); btnInc.classList.remove('btn-success');
+        }
+    }
+
+    // Navigation Render
+    function updateNav() {
+        const views = [
+            { id: 'dashboard', label: 'Início', icon: Icons.dashboard },
+            { id: 'agenda', label: 'Agenda', icon: Icons.agenda },
+            { id: 'pricing', label: 'Preços', icon: Icons.pricing },
+            { id: 'finance', label: 'Caixa', icon: Icons.finance }
+        ];
+
+        // Desktop
+        document.getElementById('desktop-nav').innerHTML = views.map(v => `
+            <button class="nav-item ${Store.view === v.id ? 'active' : ''}" onclick="changeView('${v.id}')">
+                <span class="nav-icon">${v.icon}</span> ${v.label}
+            </button>
+        `).join('');
+
+        // Mobile
+        document.getElementById('mobile-nav').innerHTML = views.map(v => `
+            <button class="nav-item ${Store.view === v.id ? 'active' : ''}" onclick="changeView('${v.id}')">
+                <span class="nav-icon">${v.icon}</span> ${v.label}
+            </button>
+        `).join('');
+        
+        // Update FAB visibility logic (simple version)
+        const fab = document.getElementById('fab-action');
+        if (Store.view === 'dashboard' || Store.view === 'pricing') fab.style.display = 'none';
+        else fab.style.display = 'flex';
+    }
+
+    // Form Handling
+    document.getElementById('form-appointment').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const dateStr = Store.selectedDate.toISOString().split('T')[0];
+        Store.addAppointment({
+            clientName: document.getElementById('appt-name').value,
+            service: document.getElementById('appt-service').value,
+            time: document.getElementById('appt-time').value,
+            price: parseFloat(document.getElementById('appt-price').value),
+            date: dateStr
+        });
+        closeModals();
+        document.getElementById('form-appointment').reset();
+    });
+
+    document.getElementById('form-transaction').addEventListener('submit', (e) => {
+        e.preventDefault();
+        Store.addTransaction({
+            description: document.getElementById('trans-desc').value,
+            amount: parseFloat(document.getElementById('trans-amount').value),
+            type: document.getElementById('trans-type').value
+        });
+        closeModals();
+        document.getElementById('form-transaction').reset();
+        setTransType('expense'); // reset UI
+    });
+
+    // PWA Service Worker Registration
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then(reg => console.log('SW registrado', reg))
+                .catch(err => console.log('SW falhou', err));
+        });
+    }
+
+    // Init
+    setTransType('expense');
+    renderApp();
+
+</script>
+</body>
+</html>
